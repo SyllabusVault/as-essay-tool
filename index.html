@@ -400,7 +400,7 @@ const DATA = {
         },
         "12": {
           text: "Evaluate whether KC should replace piece rates with a salary for its delivery drivers.",
-          terms: [["piece rate", "per (parcel|unit|item|delivery)|for (each|every) (parcel|unit|item|delivery)|output"], ["salary", "fixed|annual|each year|per year|a year|yearly|regardless"]],
+          terms: [["piece rate", "per (parcel|unit|item|delivery|product|thing)|for (each|every|each and every) (parcel|unit|item|delivery|product|one)|output|how many|number of|amount (produced|delivered|made)|produce|deliver", "piece ?rates?|piece[ ]?work"], ["salary", "fixed|annual|each year|per year|a year|yearly|regardless|same amount|set amount|monthly|every month|guaranteed|does not (change|depend|vary)|not (linked|related) to output", "salar(y|ies|ied)"]],
           judge: "\\bshould\\b|\\bshould not\\b|\\bshouldn.t\\b",
           model: [
             "[[k|A piece rate pays workers a fixed amount for each unit of output, here $0.80 per parcel delivered. A salary is a fixed annual payment that does not depend on output, such as the $26 000 a year the directors propose.]]",
@@ -438,7 +438,7 @@ const DATA = {
         },
         "12": {
           text: "Evaluate whether Sofia should change VJ from a sole trader to a private limited company.",
-          terms: [["sole trader", "one (owner|person)|single owner|owned (and run )?by one|unlimited liability"], ["private limited company", "shares|shareholders|limited liability|separate legal"]],
+          terms: [["sole trader", "one (owner|person|individual)|single (owner|person)|owned (and run |and controlled )?by (one|a single|an individual)|an individual|unlimited liability|personal(ly)?|self employed|by themselves|on (his|her|their) own", "sole trader|sole proprietor"], ["private limited company", "shares?|shareholders?|limited liability|separate legal|incorporat|owners? (are|is) not personally", "private limited|\\bLtd\\b|private company|limited company"]],
           judge: "\\bshould\\b|\\bshould not\\b|\\bshouldn.t\\b",
           model: [
             "[[k|A sole trader is a business owned by one person who has unlimited liability, so the owner’s personal assets can be used to pay business debts. A private limited company is owned by shareholders who have limited liability, and its shares cannot be sold to the general public.]]",
@@ -474,7 +474,7 @@ const DATA = {
         },
         "12": {
           text: "‘Pay is the only thing that motivates cleaning staff in a large hotel.’ Evaluate this view.",
-          terms: [["motivation", "desire|willing|drive|want to|effort|encourage"], ["pay", "wage|salary|financial|bonus|money"]],
+          terms: [["motivation", "desire|willing|wish|want|keen|enthusias|drive|driven|effort|encourag|inspir|incentive|reason|best|work hard|perform|commit|engag", "motivat"], ["pay", "wage|salary|salaries|financial|bonus|money|monetary|reward|remunerat|earn|income|cash|paid|payment|compensat", "\\bpay|wages?|salar|remunerat"]],
           judge: "\\bview\\b|\\bagree\\b|\\bdisagree\\b|only (thing|motivator)|is (not )?(the )?only|partly (true|right|correct)|\\bwrong\\b|\\bright\\b|\\btrue\\b",
           model: [
             "[[k|Motivation is the desire of employees to work hard and well to achieve the business’s objectives. Pay is a financial motivator, such as an hourly wage or a bonus.]]",
@@ -511,7 +511,7 @@ const DATA = {
         },
         "12": {
           text: "Evaluate the most likely source of conflict between RC’s stakeholders if production moves to the new site.",
-          terms: [["stakeholder", "individuals? or groups?|groups? (with|that have|who have) an interest|interest in|affected by"], ["conflict", "disagree|different (aims|objectives)|clash|oppos|aims (differ|are different)"]],
+          terms: [["stakeholder", "individuals?|groups?|people|person|parties|party|anyone|interest|affected|concern|impact|involved|stake", "stakeholder"], ["conflict", "disagree|different|differ|clash|oppos|compet|tension|argu|incompatible|against|dispute|fall out|not agree", "conflict"]],
           judge: "most likely",
           model: [
             "[[k|Stakeholders are individuals or groups with an interest in the activities of a business, such as employees, shareholders and the local community. Conflict arises when their aims are different, so a decision that helps one group harms another.]]",
@@ -601,8 +601,8 @@ function mark12(c) {
   const q = Q(c), a = S.ans[S.mode + ":" + c.id] || ["", "", "", ""];
   const [d, g, h, j] = a.map(x => x || "");
   const all = a.join(" ");
-  const tHit = q.terms.map(([nm, re]) => new RegExp(nm, "i").test(d) && new RegExp(re, "i").test(d));
-  const tAny = q.terms.map(([nm]) => new RegExp(nm, "i").test(all));
+  const tHit = q.terms.map(([lb, re, nm]) => new RegExp(nm || lb, "i").test(d) && new RegExp(re, "i").test(d));
+  const tAny = q.terms.map(([lb, re, nm]) => new RegExp(nm || lb, "i").test(all));
   let AO1 = tHit.every(Boolean) && words(d) >= 12 ? 2 : tHit.some(Boolean) ? 1 : (words(d) >= 8 && tAny.some(Boolean) ? 1 : 0);
   const ctxAll = new Set([g, h, j].flatMap(x => ctxHits(x, c)).map(x => x.toLowerCase()));
   const AO2 = ctxAll.size >= 3 ? 2 : ctxAll.size >= 1 ? 1 : 0;
@@ -623,7 +623,7 @@ function mark12(c) {
   else AO4 = depends && balanceCtx && words(j) >= 45 ? 6 : 5;
   const tot = words(all) || 1, evalShare = (words(h) + words(j)) / tot;
   const first = (d.split(/[.!?]/)[0] || "");
-  const verdictFirst = JR.test(first) && !new RegExp(q.terms[0][0], "i").test(first.split(JR)[0] || "x");
+  const verdictFirst = JR.test(first) && !new RegExp(q.terms[0][2] || q.terms[0][0], "i").test(first.split(JR)[0] || "x");
   const total = AO1 + AO2 + AO3 + AO4;
   const checks = [
     { ok: AO1 === 2, lb: "Key term" + (q.terms.length > 1 ? "s" : "") + " defined", wy: AO1 === 2 ? "Box 1 defines " + q.terms.map(t => t[0]).join(" and ") + "." : "Box 1 needs a precise definition of " + q.terms.map(t => "“" + t[0] + "”").join(" and ") + ".", box: 0 },
@@ -653,7 +653,7 @@ function boxStatus(i) {
     ok = r.k && r.a && r.dev && !r.concl;
   } else {
     if (i === 0) {
-      const hit = q.terms.map(([nm, re]) => new RegExp(nm, "i").test(t) && new RegExp(re, "i").test(t));
+      const hit = q.terms.map(([lb, re, nm]) => new RegExp(nm || lb, "i").test(t) && new RegExp(re, "i").test(t));
       q.terms.forEach((tm, n) => chips.push([hit[n] ? "ok" : "no", "Defines " + tm[0]]));
       if (new RegExp(q.judge, "i").test((t.split(/[.!?]/)[0]) || "") && /\bshould\b/i.test(t.split(/[.!?]/)[0])) chips.push(["warn", "Verdict too early"]);
       ok = hit.every(Boolean) && w >= 12;
